@@ -10,6 +10,48 @@
 #define currentYear 2026 
 #define emailLength 8
 
+struct membershipDates {
+	std::string startDate;
+	std::string endDate;
+};
+
+membershipDates genMemberDate() {
+	int startYear = currentYear - (rand() % 7);
+	int startMonth = (rand() % 12) + 1;
+	int startDay;
+	if (startMonth == 2)
+		startDay = (rand() % 28) + 1;
+	else
+		startDay = (rand() % 30) + 1;
+
+	int endYear, endMonth, endDay;
+	while (true)
+	{
+		endYear = currentYear + ((rand() % 3) - 1);
+		endMonth = (rand() % 12) + 1;
+		endDay;
+		if (endMonth == 2)
+			endDay = (rand() % 28) + 1;
+		else
+			endDay = (rand() % 30) + 1;
+
+		// make sure end date is later than start date
+		if (startYear < endYear)
+			break;
+		else if (startMonth < endMonth)
+			break;
+		else if (startDay < endMonth)
+			break;
+	}
+
+	membershipDates dates;
+	dates.startDate = std::to_string(startYear) + '-' + std::to_string(startMonth) + '-' + std::to_string(startDay);
+	dates.endDate = std::to_string(endYear) + '-' + std::to_string(endMonth) + '-' + std::to_string(endDay);
+
+	
+	return dates;
+}
+
 bool genWavier() {
 	const int random = rand() % 100;
 
@@ -18,6 +60,7 @@ bool genWavier() {
 	
 	return true;
 }
+
 
 std::string genBirthday() {
 	int age = (rand() % maxAge) + 1;
@@ -117,6 +160,9 @@ int main(int argc, char* argv[]) {
 		output << genName() << delimiter;
 		output << genEmail(emailLength) << delimiter;
 		output << genBirthday() << delimiter;
+		auto dates = genMemberDate();
+		output << dates.startDate << delimiter;
+		output << dates.endDate << delimiter;
 		output << genWavier();
 
 		output << '\n';
