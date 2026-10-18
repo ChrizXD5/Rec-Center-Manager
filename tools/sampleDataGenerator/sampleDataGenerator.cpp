@@ -48,7 +48,6 @@ membershipDates genMemberDate() {
 	dates.startDate = std::to_string(startYear) + '-' + std::to_string(startMonth) + '-' + std::to_string(startDay);
 	dates.endDate = std::to_string(endYear) + '-' + std::to_string(endMonth) + '-' + std::to_string(endDay);
 
-	
 	return dates;
 }
 
@@ -151,8 +150,9 @@ int main(int argc, char* argv[]) {
 	
 	const long generationAmount = genAmount;
 	std::ofstream output("output.csv");
-	
+
 	std::cout << "Generating " << generationAmount << " sample user(s)\n";
+	output << "userID,name,email,DOB,startDate,endDate,wavierSigned\n";
 	for (int i = 0; i < generationAmount; ++i) {
 		// User ID number
 		output << i << delimiter;
