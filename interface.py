@@ -4,6 +4,7 @@ from checkIn import checkIn
 from checkIn import checkOut
 from addEquipment import addEquipment
 from addSpace import addSpace
+from searchUser import searchUser
 
 def createConnection(Host, User, Password, Database):
         database = mysql.connector.connect(
@@ -29,6 +30,7 @@ while True:
     print("2) Check out user")
     print("3) Add equipment")
     print("4) Add space")
+    print("5) Search user")
 
     print("> ", end="")
     userInput = input()
@@ -79,6 +81,13 @@ while True:
                 clearScreen()
 
                 addSpace(spaceName, spaceType, db)
+
+            case '5':
+                print("Enter the userID: ", end="")
+                userID = input()
+                clearScreen()
+
+                print(searchUser(userID, db))
 
             case _:
                 print("Invalid option!")
