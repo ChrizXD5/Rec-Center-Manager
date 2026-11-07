@@ -1,4 +1,5 @@
 import os
+import mysql.connector
 from checkIn import checkIn
 from checkIn import checkOut
 
@@ -26,19 +27,32 @@ while True:
     print("1) Check in user")
     print("2) Check out user")
 
+    print("> ", end="")
     userInput = input()
-    match userInput:
-        case 1:
-            print("Enter user's ID #: ")
-            userInput = input()
-            name = checkIn(userInput, db)
-            if name != False:
-                message = "successfully checked in " + name 
-        case 2:
-            print("Enter user's ID #: ")
-            userInput = input()
-            checkOut(userInput, db)
-            if name != False:
-                message = "successfully checked out " + name 
-        case _:
-            print("Invalid option!")
+    clearScreen();
+
+    try:
+        match userInput:
+            case '1':
+                print("Enter user's ID #: ", end="")
+                userInput = input()
+                clearScreen()
+
+                name = checkIn(userInput, db)
+                message = "successfully checked in " + name
+                print(message)
+
+            case '2':
+                print("Enter user's ID #: ", end="")
+                userInput = input()
+                clearScreen()
+
+                name = checkOut(userInput, db)
+                message = "successfully checked out " + name
+                print(message)
+
+            case _:
+                print("Invalid option!")
+
+    except Exception as e:
+        print(f"Error: {e}")
