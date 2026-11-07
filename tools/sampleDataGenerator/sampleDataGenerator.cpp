@@ -152,11 +152,7 @@ int main(int argc, char* argv[]) {
     std::ofstream output("output.csv");
 
     std::cout << "Generating " << generationAmount << " sample user(s)\n";
-    output << "userID,name,email,DOB,startDate,endDate,wavierSigned\n";
     for (int i = 0; i < generationAmount; ++i) {
-        // User ID number
-        output << i << delimiter;
-
         output << genName() << delimiter;
         output << genEmail(emailLength) << delimiter;
         output << genBirthday() << delimiter;
