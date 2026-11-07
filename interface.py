@@ -3,6 +3,7 @@ import mysql.connector
 from checkIn import checkIn
 from checkIn import checkOut
 from addEquipment import addEquipment
+from addSpace import addSpace
 
 def createConnection(Host, User, Password, Database):
         database = mysql.connector.connect(
@@ -27,6 +28,7 @@ while True:
     print("1) Check in user")
     print("2) Check out user")
     print("3) Add equipment")
+    print("4) Add space")
 
     print("> ", end="")
     userInput = input()
@@ -53,11 +55,11 @@ while True:
                 print(message)
 
             case '3':
-                print("Enter the equipments name: ", end="")
+                print("Enter the equipment's name: ", end="")
                 equipmentName = input()
                 clearScreen()
 
-                print("Enter the equipments type: ", end="")
+                print("Enter the equipment's type: ", end="")
                 equipmentType = input()
                 clearScreen()
 
@@ -66,6 +68,17 @@ while True:
                 clearScreen()
 
                 addEquipment(equipmentName, equipmentType, rentLength, db)
+
+            case '4':
+                print("Enter the space's name: ", end="")
+                spaceName = input()
+                clearScreen()
+
+                print("Enter the space's type: ", end="")
+                spaceType = input()
+                clearScreen()
+
+                addSpace(spaceName, spaceType, db)
 
             case _:
                 print("Invalid option!")
