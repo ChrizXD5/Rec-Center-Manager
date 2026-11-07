@@ -14,8 +14,7 @@ def createConnection(Host, User, Password, Database):
         return database
 
 def clearScreen():
-    os.system('cls' if os.name == 'nt' else 'clear')
-
+    print("\033[H\033[J", end="")
 
 db = createConnection("localhost", "user", "2490", "reccenter")
 clearScreen()
