@@ -2,6 +2,7 @@ import os
 import mysql.connector
 from checkIn import checkIn
 from checkIn import checkOut
+from addEquipment import addEquipment
 
 def createConnection(Host, User, Password, Database):
         database = mysql.connector.connect(
@@ -26,10 +27,11 @@ while True:
     print("OPTIONS")
     print("1) Check in user")
     print("2) Check out user")
+    print("3) Add equipment")
 
     print("> ", end="")
     userInput = input()
-    clearScreen();
+    clearScreen()
 
     try:
         match userInput:
@@ -50,6 +52,21 @@ while True:
                 name = checkOut(userInput, db)
                 message = "successfully checked out " + name
                 print(message)
+
+            case '3':
+                print("Enter the equipments name: ", end="")
+                equipmentName = input()
+                clearScreen()
+
+                print("Enter the equipments type: ", end="")
+                equipmentType = input()
+                clearScreen()
+
+                print("Enter the rentable length: ", end="")
+                rentLength = input()
+                clearScreen()
+
+                addEquipment(equipmentName, equipmentType, rentLength, db)
 
             case _:
                 print("Invalid option!")
