@@ -2,6 +2,7 @@ import os
 import mysql.connector
 from checkIn import checkIn
 from checkIn import checkOut
+from checkIn import isUserBirthday
 from addEquipment import addEquipment
 from addSpace import addSpace
 from searchUser import searchUser
@@ -46,6 +47,11 @@ while True:
                 name = checkIn(userInput, db)
                 message = "successfully checked in " + name
                 print(message)
+                if (isUserBirthday(userID=userInput, db=db)):
+                    message = "Today is " + name + " birthday!"
+                else:
+                    message = "Today is not" + name + " birthday."
+
 
             case '2':
                 print("Enter user's ID #: ", end="")

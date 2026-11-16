@@ -1,4 +1,5 @@
 from mysql.connector.connection import MySQLConnection
+from datetime import datetime
 
 # helper function
 def _getName(userID, cursor):
@@ -17,6 +18,17 @@ def _isCheckedIn(userID, cursor):
         return False
     else:
         return True
+
+def isUserBirthday(userID, db: MySQLConnection):
+    cursor = db.cursor()
+    query = "SELECT DATE(birthday, '%m-%d') FROM Users WHERE user_id = " + userID + ";"
+    cursor.execute(query)
+    row = cursor.fetchone()
+    currentDate = datetime.now()
+
+    if (row[0] == currentDate.strftime("%m-%d")):
+        return True
+    return False
 
 def checkIn(userID, db: MySQLConnection):
     cursor = db.cursor()
