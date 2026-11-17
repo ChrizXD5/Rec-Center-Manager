@@ -30,7 +30,7 @@ def clearScreen():
 
 # gets input and clears the screen before and after
 def clearInput(message: str, protected = False):
-    
+
     clearScreen()
     if protected:
         userInput = getpass.getpass(message, echo_char="*")
@@ -43,14 +43,14 @@ def clearInput(message: str, protected = False):
 # Entry Point
 
 if input("Connect to database over SSH? (y/N): ") == "y":
-    
+
     tunnel = connectSSH(Host=clearInput("Enter hostname/ip address: "),
-                        Port=clearInput("Enter SSH port number: "), 
-                        Username=clearInput("Enter SSH username: "), 
+                        Port=clearInput("Enter SSH port number: "),
+                        Username=clearInput("Enter SSH username: "),
                         Password=clearInput("Enter SSH password: ", protected=True))
     tunnel.start()
-    
-    db = connectDatabase(Host='127.0.0.1', 
+
+    db = connectDatabase(Host='127.0.0.1',
                         User=clearInput("Enter database username: "),
                         Port=tunnel.local_bind_port,
                         Password=clearInput("Enter database password: ", protected=True),
