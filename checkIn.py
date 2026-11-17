@@ -10,7 +10,7 @@ def _getName(userID, cursor):
     row = cursor.fetchone()
     return row[0]
 
-def _isCheckedIn(userID, cursor):
+def isCheckedIn(userID, cursor):
     query = "SELECT * FROM CheckInLog WHERE user_id = " + userID + " AND checkout_time IS NULL"
     cursor.execute(query)
     row = cursor.fetchone()
@@ -42,7 +42,7 @@ def checkIn(userID, db: MySQLConnection):
         raise ValueError("User was not found")
 
     # check if user is already checked in
-    if _isCheckedIn(userID, cursor) == True:
+    if isCheckedIn(userID, cursor) == True:
         raise ValueError("User is already checked in")
 
     # attempts to get the name
@@ -58,7 +58,7 @@ def checkOut(userID, db: MySQLConnection):
 
     # check if user is checked in and exists
     try:
-        if _isCheckedIn(userID, cursor) == False:
+        if isCheckedIn(userID, cursor) == False:
             raise ValueError("User is not currently checked in")
     except:
         raise ValueError("User is not currently checked in")
