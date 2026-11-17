@@ -1,5 +1,5 @@
 from mysql.connector.connection import MySQLConnection
-from datetime import datetime
+from datetime import date
 
 # helper function
 def _getName(userID, cursor):
@@ -21,14 +21,16 @@ def _isCheckedIn(userID, cursor):
 
 def isUserBirthday(userID, db: MySQLConnection):
     cursor = db.cursor()
-    query = "SELECT DATE(birthday, '%m-%d') FROM Users WHERE user_id = " + userID + ";"
-    cursor.execute(query)
+    cursor.execute("SELECT birthday FROM Users WHERE user_id = %s", (userID,))
     row = cursor.fetchone()
-    currentDate = datetime.now()
+    cursor.close()
 
-    if (row[0] == currentDate.strftime("%m-%d")):
-        return True
-    return False
+    if row is None or row[0] is None:
+        return False
+
+    birthday = row[0]
+    today = date.today()
+    return (birthday.month, birthday.day) == (today.month, today.day)
 
 def checkIn(userID, db: MySQLConnection):
     cursor = db.cursor()

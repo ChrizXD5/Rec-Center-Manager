@@ -1,34 +1,66 @@
 import mysql.connector
 import csv
+import getpass
+from sshtunnel import SSHTunnelForwarder
 
+def connectDatabase(Host, Port, User, Password, Database):
+    return mysql.connector.connect(
+            host = Host,
+            port = Port,
+            user = User,
+            password = Password,
+            database = Database
+        )
+
+def connectSSH(Host, Port, Username, Password):
+    return SSHTunnelForwarder((Host, int(Port)),
+                                ssh_username=Username,
+                                ssh_password=Password,
+                                # default loopback address and default MySQL port
+                                remote_bind_address=('127.0.0.1', 3306))
+
+# clears the screen
 def clearScreen():
     print("\033[H\033[J", end="")
 
-def createConnection(Host, User, Password, Database):
-    database = mysql.connector.connect(
-        host = Host,
-        user = User,
-        password = Password,
-        database = Database
-    )
-    return database
+# gets input and clears the screen before and after
+def clearInput(message: str, protected = False):
 
-# Gets database information from user
-hostname = input("Enter hostname: ")
-clearScreen()
-username = input("Enter username: ")
-clearScreen()
-userPassword = input("Enter password: ")
-clearScreen()
-databaseName = input("Enter database name: ")
-clearScreen()
-tableName = input("Enter table name: ")
-clearScreen()
-fileName = input("Enter fileName: ")
-clearScreen()
+    clearScreen()
+    if protected:
+        userInput = getpass.getpass(message, echo_char="*")
+    else:
+       userInput = input(message)
 
-# establishes a connection to mysql
-db = createConnection(hostname, username, userPassword, databaseName)
+    clearScreen()
+    return userInput
+
+# Entry Point
+
+if input("Connect to database over SSH? (y/N): ") == "y":
+    
+    tunnel = connectSSH(Host=clearInput("Enter hostname/ip address: "),
+                        Port=clearInput("Enter SSH port number: "), 
+                        Username=clearInput("Enter SSH username: "), 
+                        Password=clearInput("Enter SSH password: ", protected=True))
+    tunnel.start()
+    
+    db = connectDatabase(Host='127.0.0.1', 
+                        User=clearInput("Enter database username: "),
+                        Port=tunnel.local_bind_port,
+                        Password=clearInput("Enter database password: ", protected=True),
+                        Database=clearInput("Enter the name of the database: "))
+
+else:
+    db = connectDatabase(Host=clearInput("Enter database hostname/ip address: "),
+                        Port=clearInput("Enter port number: "),
+                        User=clearInput("Enter database username: "),
+                        Password=clearInput("Enter database password", protected=True),
+                        Database=clearInput("Enter the name of the database: "))
+
+tableName = clearInput("Enter table name: ")
+fileName = clearInput("Enter csv file name: ")
+
 cursor = db.cursor()
 
 # gets the attributes from user
