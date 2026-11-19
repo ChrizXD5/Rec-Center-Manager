@@ -10,6 +10,32 @@ def _getName(userID, cursor):
     row = cursor.fetchone()
     return row[0]
 
+# helper function
+def _canCheckIn(userID, cursor):
+    # check if user has valid membership
+    query = """
+        SELECT EXISTS (
+            SELECT 1 FROM Users
+            WHERE user_id = %s AND membership_end_date >= CURRENT_DATE()
+        )
+    """
+    cursor.execute(query, (userID,))
+    if not bool(cursor.fetchone()[0]):
+        raise Exception("User membership is expired")
+
+    # check if users waiver is signed
+    query = """
+        SELECT EXISTS (
+            SELECT 1 FROM Users
+            WHERE user_id = %s AND waiver_signed = TRUE
+        )
+    """
+    cursor.execute(query, (userID,))
+    if not bool(cursor.fetchone()[0]):
+            raise Exception("User wavier is not signed")
+
+    return True
+
 def isCheckedIn(userID, cursor):
     query = "SELECT * FROM CheckInLog WHERE user_id = " + userID + " AND checkout_time IS NULL"
     cursor.execute(query)
@@ -45,7 +71,11 @@ def checkIn(userID, db: MySQLConnection):
     if isCheckedIn(userID, cursor) == True:
         raise ValueError("User is already checked in")
 
-    # attempts to get the name
+    # check if a user is eligible to check in
+    # function throws an error if invalid
+    _canCheckIn(userID=userID, cursor=cursor)
+
+    # get the name and check in user
     name = _getName(userID, cursor)
     query = "INSERT INTO CheckInLog (user_id, checkin_time) VALUES (" + userID + ", NOW());" 
     cursor.execute(query)
