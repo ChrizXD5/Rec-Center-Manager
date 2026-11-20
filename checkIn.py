@@ -21,7 +21,7 @@ def _canCheckIn(userID, cursor):
     """
     cursor.execute(query, (userID,))
     if not bool(cursor.fetchone()[0]):
-        raise Exception("User membership is expired")
+        raise Exception("User's membership is expired")
 
     # check if users waiver is signed
     query = """
@@ -32,7 +32,7 @@ def _canCheckIn(userID, cursor):
     """
     cursor.execute(query, (userID,))
     if not bool(cursor.fetchone()[0]):
-            raise Exception("User wavier is not signed")
+            raise Exception("User's wavier is not signed")
 
     return True
 
@@ -99,3 +99,15 @@ def checkOut(userID, db: MySQLConnection):
     cursor.execute(query)
     db.commit()
     return name
+
+def checkOutAllUsers(db: MySQLConnection):
+    cursor = db.cursor()
+
+    query = """
+            UPDATE CheckInLog
+            SET checkout_time = NOW()
+            WHERE checkout_time IS NULL;
+            """
+
+    cursor.execute(query)
+    db.commit()
