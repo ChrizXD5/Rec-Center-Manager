@@ -5,5 +5,5 @@ from connections import getConnection
 
 # test connection and cache it
 getConnection()
-pg = st.navigation([st.Page("page_checkIn.py")])
+pg = st.navigation([st.Page("page_checkIn.py"), st.Page("page_manageUsers.py")])
 pg.run()

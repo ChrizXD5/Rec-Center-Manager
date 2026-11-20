@@ -20,7 +20,7 @@ def _connectSSH(Host, Port, Username, Password):
                                 remote_bind_address=('127.0.0.1', 3306))
 
 # Caches a connection for 30 minutes (1800 seconds)
-@st.cache_resource(ttl=1800)
+# @st.cache_resource(ttl=1800)
 def getConnection():
     path = Path("databaseConnection.txt")
     if path.exists():
