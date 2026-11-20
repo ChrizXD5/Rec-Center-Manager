@@ -22,9 +22,6 @@ class badgeStatus:
         self.showBirthday = False
         self.message = ""
 
-# interface layout
-st.title("Facility Check-In")
-
 # function checks in and out a user
 def checkInUser(s: badgeStatus):
     # reset the flags
@@ -62,11 +59,14 @@ if "s" not in st.session_state:
     st.session_state.s = badgeStatus()
 s = st.session_state.s
 
-st.text_input(label="Enter a user's ID number", key="user_input")
-st.button(label="Enter", on_click=checkInUser, args=(s,))
+# interface layout
+st.title("Facility Check-In")
 
 if s.message:
-    st.write(s.message)
+    st.subheader(body=s.message)
+
+st.text_input(label="Enter a user's ID number", key="user_input")
+st.button(label="Enter", on_click=checkInUser, args=(s,))
 
 if s.showIn:
     st.badge(label="Checked in", color="green", icon="✅")
@@ -74,7 +74,7 @@ if s.showIn:
         st.badge(label="Users Birthday!", color="yellow", icon="⭐️")
 
 if s.showOut:
-    st.badge(label="Checked out", color="green", icon="✅")
+    st.badge(label="Checked out", color="blue", icon="✅")
 
 if s.showDenied:
     st.badge(label="Denied", color="red", icon="❌")
