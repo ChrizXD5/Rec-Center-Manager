@@ -5,6 +5,8 @@ import mysql.connector
 import checkIn
 from connections import getConnection
 
+st.set_page_config(page_title="Facility Check-In", layout="wide")
+
 class displayStatus:
     showIn = False
     showOut = False
@@ -53,9 +55,13 @@ def checkInUser(session: displayStatus):
 
 # checks out all logged in users
 def checkOutAllUsers(session: displayStatus):
+    # reset flags
+    session.reset()
+
     try:
         checkIn.checkOutAllUsers(getConnection())
         session.message = "Successfully checked out all users."
+        session.showOut = True
     except Exception as e:
         session.message = "Error: " + str(e)
 
@@ -79,7 +85,7 @@ session = st.session_state.session
 st.title("Facility Check-In")
 
 if session.message:
-    st.subheader(body=session.message)
+    st.info(session.message)
 
 st.text_input(label="Enter a user'session ID number", key="user_input")
 
