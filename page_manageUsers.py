@@ -29,8 +29,70 @@ def search_users(name_prefix: str):
 
 # Called when edit button is pressed
 @st.dialog("Edit User")
-def editUser():
-    pass
+def editUser(userID):
+
+    db = getConnection()
+    cursor = db.cursor()
+    try:
+        cursor.execute(
+            """SELECT name, email, birthday, membership_end_date, waiver_signed, admin_notes
+               FROM Users
+               WHERE user_id = %s""",
+            (userID,),
+        )
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+
+    if row is None:
+        st.error("User not found.")
+        return
+
+    # places user data from database into appropriate variable
+    currentName, currentEmail, currentBirthday, currentEndDate, currentWaiver, currentNotes = row
+
+    col1, col2 = st.columns(2)
+    name = col1.text_input(label="Full name", value=currentName)
+    email = col2.text_input(label="Email address", value=currentEmail)
+    birthday = col1.date_input(
+        label="Birthday",
+        value=currentBirthday,
+        min_value=datetime.date(1900, 1, 1),
+        max_value=datetime.date.today(),
+    )
+    endDate = col2.date_input(label="Membership end date", value=currentEndDate)
+    adminNotes = col1.text_input(label="Admin notes", value=currentNotes or "")
+    col2.space("small")
+    waiverSigned = col2.toggle("Waiver is signed", value=bool(currentWaiver))
+    if col1.button(label="Save Changes", type="primary"):
+        validInput = True
+        if not name:
+            st.write("Name is missing")
+            validInput = False
+        if not email:
+            st.write("Email is missing")
+            validInput = False
+        if not birthday:
+            st.write("Birthday is missing")
+            validInput = False
+        if not endDate:
+            st.write("Membership end date is missing")
+            validInput = False
+        if validInput:
+            birthday = birthday.strftime("%Y-%m-%d")
+            endDate = endDate.strftime("%Y-%m-%d")
+            waiverSigned = int(waiverSigned)
+
+            query = f"""UPDATE Users 
+                    SET name = '{name}', email = '{email}', birthday = '{birthday}', membership_end_date = '{endDate}', waiver_signed = {waiverSigned}, admin_notes = '{adminNotes}'
+                    WHERE user_id = {userID};"""
+            db = getConnection()
+            cursor = db.cursor()
+            cursor.execute(query)
+            db.commit()
+
+            st.toast(f"Updated {name}'s information")
+            st.rerun()
 
 @st.dialog("Add User")
 def addUser():
@@ -72,6 +134,7 @@ def addUser():
             cursor = db.cursor()
             cursor.execute(query)
             db.commit()
+            st.toast(f"Created {name}'s account")
             st.rerun()
 
 # ---- Header row: title on the left, search box in the top-right corner ----
@@ -111,7 +174,7 @@ if name_input.strip():
                 name_col.subheader(name)
                 email_col.write(email)
                 if edit_col.button("Edit", key=f"edit_{user_id}", use_container_width=True):
-                    editUser()
+                    editUser(user_id)
     elif users is not None:
         st.info("No users found.")
 else:
