@@ -1,0 +1,4 @@
+databaseConnection.txt
+.venv/
+__pycache__/
+.streamlit/secrets.toml

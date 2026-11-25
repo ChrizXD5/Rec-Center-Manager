@@ -2,6 +2,7 @@ import streamlit as st
 import datetime
 
 from connections import getConnection
+from record_browser import read_connection
 
 st.set_page_config(page_title="Manage Users", layout="wide")
 
@@ -11,86 +12,80 @@ def escape_like(value: str) -> str:
     """Escape LIKE wildcards so the user's input is matched literally."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
+@st.cache_data(ttl=300, show_spinner='Loading member names...')
+def member_names():
+    with read_connection() as db:
+        cursor = db.cursor()
+        try:
+            cursor.execute('SELECT DISTINCT name FROM Users ORDER BY name')
+            return [row[0] for row in cursor.fetchall()]
+        finally:
+            cursor.close()
+
+
 def search_users(name_prefix: str):
-    connection = getConnection()
-    cursor = None
-    try:
-        cursor = connection.cursor()
-        # Parameterized query (prevents SQL injection). The trailing % is added
-        # to the parameter value, not concatenated into the SQL string.
-        cursor.execute(
-            "SELECT user_id, name, email FROM Users WHERE name LIKE %s LIMIT %s",
-            (escape_like(name_prefix) + "%", MAX_RESULTS),
-        )
-        return cursor.fetchall()
-    finally:
-        if cursor is not None:
+    with read_connection() as db:
+        cursor = db.cursor()
+        try:
+            cursor.execute('SELECT user_id, name, email FROM Users WHERE name LIKE %s ORDER BY name,user_id LIMIT %s',
+                (escape_like(name_prefix)+'%', MAX_RESULTS))
+            return cursor.fetchall()
+        finally:
             cursor.close()
 
 # Called when edit button is pressed
 @st.dialog("Edit User")
 def editUser(userID):
-
-    db = getConnection()
-    cursor = db.cursor()
-    try:
-        cursor.execute(
-            """SELECT name, email, birthday, membership_end_date, waiver_signed, admin_notes
-               FROM Users
-               WHERE user_id = %s""",
-            (userID,),
-        )
-        row = cursor.fetchone()
-    finally:
-        cursor.close()
-
+    # Chris's edit dialog, integrated with the local member search/profile UI.
+    with read_connection() as db:
+        cursor = db.cursor()
+        try:
+            cursor.execute(
+                """SELECT name, email, birthday, membership_end_date, waiver_signed, admin_notes
+                   FROM Users WHERE user_id = %s""", (userID,))
+            row = cursor.fetchone()
+        finally:
+            cursor.close()
     if row is None:
         st.error("User not found.")
         return
-
-    # places user data from database into appropriate variable
     currentName, currentEmail, currentBirthday, currentEndDate, currentWaiver, currentNotes = row
-
     col1, col2 = st.columns(2)
     name = col1.text_input(label="Full name", value=currentName)
     email = col2.text_input(label="Email address", value=currentEmail)
-    birthday = col1.date_input(
-        label="Birthday",
-        value=currentBirthday,
-        min_value=datetime.date(1900, 1, 1),
-        max_value=datetime.date.today(),
-    )
+    birthday = col1.date_input(label="Birthday", value=currentBirthday,
+        min_value=datetime.date(1900, 1, 1), max_value=datetime.date.today())
     endDate = col2.date_input(label="Membership end date", value=currentEndDate)
     adminNotes = col1.text_input(label="Admin notes", value=currentNotes or "")
     col2.space("small")
     waiverSigned = col2.toggle("Waiver is signed", value=bool(currentWaiver))
     if col1.button(label="Save Changes", type="primary"):
         validInput = True
-        if not name:
-            st.write("Name is missing")
-            validInput = False
-        if not email:
-            st.write("Email is missing")
-            validInput = False
-        if not birthday:
-            st.write("Birthday is missing")
-            validInput = False
-        if not endDate:
-            st.write("Membership end date is missing")
-            validInput = False
+        for value, message in [(name.strip(), 'Name is missing'),
+                               (email.strip(), 'Email is missing'),
+                               (birthday, 'Birthday is missing'),
+                               (endDate, 'Membership end date is missing')]:
+            if not value:
+                st.write(message)
+                validInput = False
         if validInput:
-            birthday = birthday.strftime("%Y-%m-%d")
-            endDate = endDate.strftime("%Y-%m-%d")
-            waiverSigned = int(waiverSigned)
-
-            query = f"""UPDATE Users 
-                    SET name = '{name}', email = '{email}', birthday = '{birthday}', membership_end_date = '{endDate}', waiver_signed = {waiverSigned}, admin_notes = '{adminNotes}'
-                    WHERE user_id = {userID};"""
             db = getConnection()
             cursor = db.cursor()
-            cursor.execute(query)
-            db.commit()
-
+            try:
+                cursor.execute(
+                    """UPDATE Users SET name=%s, email=%s, birthday=%s,
+                    membership_end_date=%s, waiver_signed=%s, admin_notes=%s
+                    WHERE user_id=%s""",
+                    (name.strip(), email.strip(), birthday, endDate,
+                     int(waiverSigned), adminNotes, userID))
+                db.commit()
+            except Exception:
+                db.rollback()
+                st.error('Changes could not be saved. Check the email and membership dates, then try again.')
+                return
+            finally:
+                cursor.close()
+            member_names.clear()
             st.toast(f"Updated {name}'s information")
             st.rerun()
 
@@ -134,6 +129,8 @@ def addUser():
             cursor = db.cursor()
             cursor.execute(query)
             db.commit()
+            cursor.close()
+            member_names.clear()
             st.toast(f"Created {name}'s account")
             st.rerun()
 
@@ -145,11 +142,16 @@ with title_col:
 
 with search_col:
     st.button("Add user", key="add_user", on_click=addUser)
-    name_input = st.text_input(
-        "Name",
-        placeholder="Search by name...",
-        label_visibility="collapsed",
-    )
+    try:
+        names = member_names()
+    except Exception:
+        names = []
+        st.warning('Name suggestions are unavailable. You can still enter a search.')
+    name_input = st.selectbox(
+        'Name', names, index=None, accept_new_options=True,
+        placeholder='Choose or type a name...', label_visibility='collapsed',
+        key='view_member_name_search',
+    ) or '' 
 
 st.divider()
 
@@ -173,6 +175,7 @@ if name_input.strip():
                 name_col, email_col, edit_col = st.columns([3, 5, 1], vertical_alignment="center")
                 name_col.subheader(name)
                 email_col.write(email)
+                email_col.page_link('page_members.py', label='View member', query_params={'member_id': str(user_id)})
                 if edit_col.button("Edit", key=f"edit_{user_id}", use_container_width=True):
                     editUser(user_id)
     elif users is not None:
