@@ -12,6 +12,7 @@ for key in list(st.session_state):
 getConnection()
 pg = st.navigation([
     st.Page("page_checkIn.py", title="Facility Check-In"),
+    st.Page("page_facilityView.py", title="Facility View"),
     st.Page("page_members.py", title="Manage Users", url_path="Members"),
     st.Page("page_equipment.py", title="Equipment", url_path="Equipment"),
     st.Page("page_spaces.py", title="Spaces & Reservations", url_path="Spaces"),
