@@ -59,7 +59,7 @@ def editUser(userID):
     adminNotes = col1.text_input(label="Admin notes", value=currentNotes or "")
     col2.space("small")
     waiverSigned = col2.toggle("Waiver is signed", value=bool(currentWaiver))
-    if col1.button(label="Save Changes", type="primary"):
+    if col1.button(label="Save Changes"):
         validInput = True
         for value, message in [(name.strip(), 'Name is missing'),
                                (email.strip(), 'Email is missing'),
@@ -88,6 +88,32 @@ def editUser(userID):
             member_names.clear()
             st.toast(f"Updated {name}'s information")
             st.rerun()
+    col2.space(1)
+    if col2.button(label="Delete user", type="primary"):
+        st.session_state["pending_delete"] = (userID, currentName)
+        st.rerun()
+
+@st.dialog("Delete User")
+def confirmDeleteUser(userID, userName):
+    st.warning(f"Are you sure you want to delete **{userName}**? This cannot be undone.")
+    col1, col2 = st.columns(2)
+    if col1.button("Yes, delete user", type="primary"):
+        db = getConnection()
+        cursor = db.cursor()
+        try:
+            cursor.execute("DELETE FROM Users WHERE user_id = %s", (userID,))
+            db.commit()
+        except Exception:
+            db.rollback()
+            st.error("The user could not be deleted. They may still have related records.")
+            return
+        finally:
+            cursor.close()
+        member_names.clear()
+        st.toast(f"Deleted {userName}'s account")
+        st.rerun()
+    if col2.button("Cancel"):
+        st.rerun()
 
 @st.dialog("Add User")
 def addUser():
@@ -133,6 +159,11 @@ def addUser():
             member_names.clear()
             st.toast(f"Created {name}'s account")
             st.rerun()
+
+# Open the delete confirmation (set by the Edit dialog's Delete button)
+pending_delete = st.session_state.pop("pending_delete", None)
+if pending_delete is not None:
+    confirmDeleteUser(*pending_delete)
 
 # ---- Header row: title on the left, search box in the top-right corner ----
 title_col, search_col = st.columns([3, 1])
