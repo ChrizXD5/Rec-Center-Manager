@@ -10,3 +10,7 @@ view=st.segmented_control('View',['Inventory','Loan History','Statistics'],defau
 runpy.run_path(str(Path(__file__).with_name('page_viewRecords.py')),init_globals={
     'EMBEDDED':True,'RECORD_KIND':'Equipment' if view=='Inventory' else 'Equipment loans',
     'STATS_ONLY':view=='Statistics','SHOW_STATS':view=='Statistics'})
+
+if view == 'Statistics':
+    from usage_reports import show_rankings
+    show_rankings('equipment')

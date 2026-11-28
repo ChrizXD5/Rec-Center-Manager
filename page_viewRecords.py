@@ -44,6 +44,7 @@ def status_style(value):
     text = {'#9B1C1C': '#EF4444', '#03543F': '#22C55E', '#92400E': '#EAA400', '#374151': '#808080'}.get(text, text)
     return f'color: {text}; font-weight: bold'
 
+
 def checkout_equipment(equipmentID: int, userID: int):
     db = getConnection()
     cursor = db.cursor()
@@ -145,6 +146,9 @@ if kind == 'Equipment': options += ['Available', 'Checked out', 'Maintenance', '
 if kind == 'Check-ins': options += ['Open', 'Closed']
 if kind == 'Equipment loans': options += ['Loaned', 'Overdue', 'Returned']
 status = middle.selectbox('Status', options, disabled=len(options) == 1, key=f'view_status_{kind}')
+if kind == 'Equipment':
+    from usage_reports import show_inventory_summary
+    show_inventory_summary(search)
 page_size = right.selectbox('Rows', [25, 50, 100], index=1, key='view_size')
 
 date_bounds = None

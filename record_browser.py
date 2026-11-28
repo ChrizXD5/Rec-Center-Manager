@@ -16,7 +16,7 @@ RECORDS = {
         'select': 'e.equipment_id AS ID, e.name AS Equipment, e.equipment_type AS Type, '
                   '(SELECT ec.user_id FROM EquipmentCheckout ec WHERE ec.equipment_id=e.equipment_id AND ec.return_time IS NULL LIMIT 1) AS `User ID`, '
                   '(SELECT u.name FROM EquipmentCheckout ec JOIN Users u ON u.user_id=ec.user_id WHERE ec.equipment_id=e.equipment_id AND ec.return_time IS NULL LIMIT 1) AS `Current borrower`, '
-                  'e.rentable_length_minutes AS `Rental minutes`, e.service_status AS `Service status`, '
+                  'e.rentable_length_minutes AS `Allowed checkout time (minutes)`, e.service_status AS `Service status`, '
                   "CASE WHEN e.service_status='maintenance' THEN 'Maintenance' "
                   "WHEN e.service_status='retired' THEN 'Retired' "
                   "WHEN EXISTS (SELECT 1 FROM EquipmentCheckout ec WHERE ec.equipment_id=e.equipment_id AND ec.return_time IS NULL) "
