@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import streamlit as st
 import pandas as pd
 import altair as alt
+from connections import getConnection
 from loan_statistics import fetch_loan_statistics
 from record_browser import RECORDS, fetch_records, fetch_search_options, local_date_bounds
 
@@ -43,6 +44,85 @@ def status_style(value):
     text = {'#9B1C1C': '#EF4444', '#03543F': '#22C55E', '#92400E': '#EAA400', '#374151': '#808080'}.get(text, text)
     return f'color: {text}; font-weight: bold'
 
+def checkout_equipment(equipmentID: int, userID: int):
+    db = getConnection()
+    cursor = db.cursor()
+    
+    # check if item is already checked out
+    query = f"""
+    SELECT user_id
+    FROM EquipmentCheckout
+    WHERE return_time IS NULL AND equipment_id = {equipmentID};
+    """
+    cursor.execute(query)
+    result = cursor.fetchone()
+    db.rollback()
+    if  result is not None:
+        raise Exception("Equipment is already checked out")
+    
+    # create checkout
+    query = f"""
+    INSERT INTO EquipmentCheckout (user_id, equipment_id, checkout_time)
+    VALUES ({userID}, {equipmentID}, NOW());
+    """
+    cursor.execute(query)
+    db.commit()
+
+def checkin_equipment(equipmentID: int):
+    db = getConnection()
+    cursor = db.cursor()
+
+    query = f"""
+    SELECT checkout_id
+    FROM EquipmentCheckout
+    WHERE return_time IS NULL AND equipment_id = {equipmentID};
+    """
+    cursor.execute(query)
+    result = cursor.fetchone()
+    db.rollback()
+    if  result is None:
+        raise Exception("This equipment is not checked out")
+
+    query = f"""
+    UPDATE EquipmentCheckout
+    SET return_time = NOW()
+    WHERE return_time IS NULL AND equipment_id = {equipmentID};
+    """
+    cursor.execute(query)
+    db.commit()
+
+@st.dialog('Check out equipment')
+def checkout_dialog():
+    equipment_id = st.number_input('Equipment ID', min_value=1, step=1, value=None)
+    user_id = st.number_input('Member ID', min_value=1, step=1, value=None)
+    if st.button('Confirm check out', type='primary'):
+        if equipment_id is None or user_id is None:
+            st.error('Enter both an equipment ID and a member ID.')
+            return
+        try:
+            checkout_equipment(int(equipment_id), int(user_id))
+        except Exception as e:
+            st.error(f'Could not check out: {e}')
+        else:
+            st.session_state['equipment_flash'] = (
+                f'Equipment {int(equipment_id)} checked out to member {int(user_id)}.')
+            st.rerun()
+
+
+@st.dialog('Check in equipment')
+def checkin_dialog():
+    equipment_id = st.number_input('Equipment ID', min_value=1, step=1, value=None)
+    if st.button('Confirm check in', type='primary'):
+        if equipment_id is None:
+            st.error('Enter an equipment ID.')
+            return
+        try:
+            checkin_equipment(int(equipment_id))
+        except Exception as e:
+            st.error(f'Could not check in: {e}')
+        else:
+            st.session_state['equipment_flash'] = f'Equipment {int(equipment_id)} checked in.'
+            st.rerun()
 
 if not globals().get('EMBEDDED'): st.set_page_config(page_title='View Records', layout='wide')
 if not globals().get('EMBEDDED'): st.title('View Records')
@@ -85,6 +165,9 @@ refresh.button('Refresh records')
 clear.button('Clear filters', on_click=clear_filters)
 
 if not globals().get('STATS_ONLY'):
+    flash = st.session_state.pop('equipment_flash', None)
+    if flash:
+        st.toast(flash, icon='✅')
     page_key = f'view_page_{kind}_{search}_{status}_{page_size}_{date_bounds}'
     page = st.session_state.get(page_key, 1)
     try:
@@ -128,8 +211,10 @@ if not globals().get('STATS_ONLY'):
     
     if kind == 'Equipment':
         check_out, check_in, _ = st.columns([2, 2, 3])
-        check_out.button('Check Out', key='equipment_check_out', width='stretch')
-        check_in.button('Check In', key='equipment_check_in', width='stretch')
+        if check_out.button('Check Out', key='equipment_check_out', width='stretch'):
+            checkout_dialog()
+        if check_in.button('Check In', key='equipment_check_in', width='stretch'):
+            checkin_dialog()
     previous, label, following = st.columns([2, 3, 2], vertical_alignment='center')
     previous.button('Previous', disabled=current_page <= 1,
         on_click=change_page, args=(page_key, current_page - 1), width='stretch')
