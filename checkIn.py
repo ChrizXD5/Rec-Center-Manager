@@ -21,7 +21,8 @@ def _canCheckIn(userID, cursor):
     """
     cursor.execute(query, (userID,))
     if not bool(cursor.fetchone()[0]):
-        raise Exception("User's membership is expired")
+        name = _getName(userID=userID, cursor=cursor)
+        raise Exception(f"{name} membership is expired")
 
     # check if users waiver is signed
     query = """
@@ -32,7 +33,8 @@ def _canCheckIn(userID, cursor):
     """
     cursor.execute(query, (userID,))
     if not bool(cursor.fetchone()[0]):
-            raise Exception("User's wavier is not signed")
+        name = _getName(userID=userID, cursor=cursor)    
+        raise Exception("{name} wavier is not signed")
 
     return True
 

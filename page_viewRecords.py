@@ -126,6 +126,10 @@ if not globals().get('STATS_ONLY'):
         else:
             st.dataframe(display, hide_index=True, width='stretch')
     
+    if kind == 'Equipment':
+        check_out, check_in, _ = st.columns([2, 2, 3])
+        check_out.button('Check Out', key='equipment_check_out', width='stretch')
+        check_in.button('Check In', key='equipment_check_in', width='stretch')
     previous, label, following = st.columns([2, 3, 2], vertical_alignment='center')
     previous.button('Previous', disabled=current_page <= 1,
         on_click=change_page, args=(page_key, current_page - 1), width='stretch')
