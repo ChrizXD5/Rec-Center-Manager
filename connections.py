@@ -26,10 +26,27 @@ def getConnection():
     if path.exists():
         with open(path, "r") as f:
             lines = [line.strip() for line in f]
-        tunnel = _connectSSH(Host=lines[0], Port=lines[1], Username=lines[2], Password=lines[3])
-        tunnel.start()
-        db = _connectDatabase(Host=lines[4], Port=tunnel.local_bind_port, User=lines[5], Password=lines[6], Database=lines[7])
-        print("Connected to database on " + lines[0])
+        # connect via SSH tunnel
+        if lines[0] == "ssh" or lines[0] == "SSH":
+            try:
+                tunnel = _connectSSH(Host=lines[1], Port=lines[2], Username=lines[3], Password=lines[4])
+                tunnel.start()
+            except Exception:
+                raise RuntimeError("Unable to establish a SSH Connection")
+
+            try:
+                db = _connectDatabase(Host=lines[5], Port=tunnel.local_bind_port, User=lines[6], Password=lines[7], Database=lines[8])
+            except Exception:
+                raise RuntimeError("Unable to connect to database")
+
+        # connect directly to the database
+        else:
+            try:
+                db = _connectDatabase(Host=lines[1], Port=lines[2], User=lines[3], Password=lines[4], Database=lines[5])
+            except Exception:
+                raise RuntimeError("Unable to connect to database")
+
+        print("Connected to database on " + lines[1])
         return db
     else:
         print("'databaseConnection.txt' was not found!")
