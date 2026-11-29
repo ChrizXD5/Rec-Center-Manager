@@ -1,11 +1,8 @@
 """Read-only record queries for the local Streamlit record browser."""
 from contextlib import contextmanager
-from pathlib import Path
-import logging
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
-import mysql.connector
-from sshtunnel import SSHTunnelForwarder
+from connections import getConnection
 
 RECORDS = {
     'Spaces': {'table': 'Spaces', 'alias': 's',
@@ -54,27 +51,21 @@ RECORDS = {
 
 @contextmanager
 def read_connection():
-    settings = Path(__file__).with_name('databaseConnection.txt').read_text(
-        encoding='utf-8-sig').splitlines()
-    values = [s.strip() for s in settings]
-    if len(values) != 8 or not all(values):
-        raise ValueError('Invalid connection settings')
-    logger = logging.getLogger('record_browser')
-    if not logger.handlers: logger.addHandler(logging.NullHandler())
-    logger.propagate = False
-    with SSHTunnelForwarder(
-        (values[0], int(values[1])), ssh_username=values[2], ssh_password=values[3],
-        remote_bind_address=('127.0.0.1', 3306), local_bind_address=('127.0.0.1', 0),
-        logger=logger, allow_agent=False, ssh_config_file=None, host_pkey_directories=[]
-    ) as tunnel:
-        db = mysql.connector.connect(host='127.0.0.1', port=tunnel.local_bind_port,
-            user=values[5], password=values[6], database=values[7], connection_timeout=10)
-        try:
-            db.start_transaction(consistent_snapshot=True, isolation_level='REPEATABLE READ', readonly=True)
-            yield db
-        finally:
-            db.rollback()
-            db.close()
+    """Yield the cached connection from connections.getConnection() inside a
+    read-only snapshot transaction. The connection is shared, so it is never closed."""
+    db = getConnection()
+    if db is None:
+        raise RuntimeError("'databaseConnection.txt' was not found!")
+    # Reconnect if the cached connection went stale (e.g. MySQL wait_timeout)
+    db.ping(reconnect=True, attempts=2, delay=1)
+    # End any transaction a previous caller left open, otherwise start_transaction fails
+    db.rollback()
+    db.start_transaction(consistent_snapshot=True, isolation_level='REPEATABLE READ', readonly=True)
+    try:
+        yield db
+    finally:
+        # Release the snapshot but keep the connection open for other callers
+        db.rollback()
 
 
 def fetch_records(kind, search='', status='All', page=1, page_size=50, date_bounds=None):
