@@ -34,7 +34,7 @@ def _canCheckIn(userID, cursor):
     cursor.execute(query, (userID,))
     if not bool(cursor.fetchone()[0]):
         name = _getName(userID=userID, cursor=cursor)    
-        raise Exception("{name} wavier is not signed")
+        raise Exception(f"{name} wavier is not signed")
 
     return True
 
