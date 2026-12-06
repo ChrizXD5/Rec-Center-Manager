@@ -11,7 +11,7 @@ System to manage a recreational center using a MySQL database
 
 ### Installation
 
-1. Create a new database with the name of your choosing and run the schema.sql file found in at sql/schema.sql,
+1. Create a new database with the name of _reccenter_ and run the schema.sql file found in at sql/schema.sql,
 This creates all of the needed tables.
 
 2. In the root of this repository run the following commands:
